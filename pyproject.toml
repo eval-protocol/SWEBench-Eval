@@ -22,13 +22,14 @@ classifiers = [
 ]
 
 dependencies = [
-    "eval-protocol>=0.2.62",
+    "eval-protocol",
     "mini-swe-agent>=1.14.0",
     "litellm>=1.75.5",
     "datasets>=2.0.0",
     "PyYAML>=5.0",
     "fastapi>=0.116.0",
     "uvicorn>=0.15.0",
+    "swebench",
 ]
 
 [project.optional-dependencies]
@@ -51,6 +52,9 @@ swebench-server = "server:main"
 
 [tool.setuptools]
 py-modules = ["server", "tracing_model", "run_swe_agent_fw"]
+
+[tool.uv.sources]
+swebench = { git = "https://github.com/princeton-nlp/SWE-bench", rev = "5cd4be9" }
 
 [tool.ruff]
 line-length = 119
