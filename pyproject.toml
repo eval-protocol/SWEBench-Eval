@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "swebench-eval-protocol"
+version = "0.1.0"
+description = "SWE-bench evaluation using eval-protocol framework"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+license = {text = "MIT"}
+authors = [
+    {name = "Fireworks AI", email = "info@fireworks.ai"},
+]
+keywords = ["eval-protocol", "swe-bench", "llm", "evaluation", "software-engineering"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "License :: OSI Approved :: MIT License",
+]
+
+dependencies = [
+    "eval-protocol>=0.2.62",
+    "mini-swe-agent>=1.14.0",
+    "litellm>=1.75.5",
+    "datasets>=2.0.0",
+    "PyYAML>=5.0",
+    "fastapi>=0.116.0",
+    "uvicorn>=0.15.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.21.0",
+    "ruff>=0.5.0",
+]
+
+[tool.uv]
+override-dependencies = [
+    "litellm>=1.75.5",  # Override eval-protocol's constraint
+]
+[project.urls]
+Homepage = "https://github.com/fireworks-ai/swebench-eval-protocol"
+Repository = "https://github.com/fireworks-ai/swebench-eval-protocol"
+
+[project.scripts]
+swebench-server = "server:main"
+
+[tool.setuptools]
+py-modules = ["server", "tracing_model", "run_swe_agent_fw"]
+
+[tool.ruff]
+line-length = 119
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F"]
+ignore = ["E501"]
+
