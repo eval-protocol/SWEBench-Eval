@@ -1,6 +1,6 @@
-# SWE-bench Evaluation with eval-protocol
+# SWE-bench Evaluation with eval-protocol (Example)
 
-Evaluate LLM models on the SWE-bench software engineering benchmark using the [eval-protocol](https://github.com/fireworks-ai/eval-protocol) framework.
+This example shows how to run SWE-bench evaluations using `eval-protocol`, either against a local server or a remote server at `35.209.134.123`.
 
 ## Overview
 
@@ -10,7 +10,7 @@ This repository provides a complete setup for running SWE-bench evaluations with
 - Evaluates patches with the official SWE-bench test harness
 - Displays results in a unified dashboard
 
-## Installation
+## Quickstart (single install command)
 
 ### 1. Clone the Repository
 
@@ -19,68 +19,50 @@ git clone https://github.com/your-org/swebench-eval-protocol
 cd swebench-eval-protocol
 ```
 
-### 2. Install Dependencies
-
 ```bash
-# Using pip
-pip install -e .
-
-# Or using uv (recommended - faster)
-uv sync
-source .venv/bin/activate
+cd /Users/shrey/Documents/SWEBench-Eval
+uv sync && source .venv/bin/activate
 ```
 
-### 3. Install SWE-bench Harness
-
-The harness is not available on PyPI and must be installed from source:
+### Set API Keys
 
 ```bash
-git clone https://github.com/princeton-nlp/SWE-bench
-pip install -e SWE-bench
+export FIREWORKS_API_KEY="<your_fireworks_key>"
+export FIREWORKS_ACCOUNT_ID="<your_fireworks_account_id>"
 ```
 
-### 4. Set API Keys
+## Option A: Run locally (server and test on your machine)
 
+1) Start the server (FastAPI) in one terminal:
 ```bash
-export FIREWORKS_API_KEY="your_fireworks_api_key"
-
-# For result tracking (optional but recommended)
-export ELASTICSEARCH_URL="https://your-instance.es.region.cloud.es.io:9243"
-export ELASTICSEARCH_API_KEY="your_elasticsearch_api_key"
-export ELASTICSEARCH_INDEX_NAME="eval-protocol-logs"
+uv run python server.py
 ```
 
-## Usage
-
-### Local Testing
-
-Run both server and test on your local machine:
-
-**Terminal 1 - Start Server:**
+2) Run the evaluation test in another terminal:
 ```bash
-python server.py
+uv run pytest -q test_swebench.py -s
 ```
 
-**Terminal 2 - Run Test:**
-```bash
-pytest test_swebench.py -v -s
-```
+When running locally make sure you have docker installed. SWE-bench tests run inside docker containers. 
 
-### Remote Server
+## Option B: Run against the remote server (35.209.134.123)
 
-If you have a server running on GCP/AWS/etc:
+On the remote VM (first time):
 
-**Edit `test_swebench.py` line ~35:**
+On your local machine, point the test to the remote server. Edit `test_swebench.py` and set:
 ```python
-remote_base_url="http://YOUR_SERVER_IP:3000",  # Change from localhost
+rollout_processor=RemoteRolloutProcessor(
+    remote_base_url="http://35.209.134.123:3000",
+    model_base_url="https://tracing.fireworks.ai",
+    timeout_seconds=1800,
+),
 ```
 
-**Then just run the test:**
+Then run:
 ```bash
-pytest test_swebench.py -v -s
+cd /Users/shrey/Documents/SWEBench-Eval
+uv run pytest -q test_swebench.py -s
 ```
-
-The test sends evaluation requests to your remote server.
 
 ## Configuration
 
@@ -88,7 +70,7 @@ Edit `test_swebench.py` to configure model and concurrency:
 
 ```python
 completion_params=[{
-    "model": "accounts/fireworks/models/your-model-name",
+    "model": "fireworks_ai/accounts/fireworks/models/gpt-oss-120b",
 }],
 max_concurrent_rollouts=3,  # How many instances in parallel
 ```
@@ -99,7 +81,7 @@ def rows():
     return create_rows_from_indices(10)  # Change from 2 to 10 (max 500)
 ```
 
-## Output
+## Outputs and logs
 
 Each evaluation creates an isolated directory:
 
@@ -110,7 +92,7 @@ invocation-abc-123/
     astropy__astropy-12907/
       astropy__astropy-12907.traj.json     # Agent execution trace
     logs/run_evaluation/.../report.json    # Test results (pass/fail)
-    agent_0.log                             # Agent console output
+    agent_0.log                             # Agent console output (captured by server)
   row_1/
     ...
 ```
@@ -121,48 +103,12 @@ invocation-abc-123/
 - `*.traj.json` - Complete agent trajectory
 - `exit_statuses_*.yaml` - Why runs failed (if applicable)
 
-## Setting Up a Remote Server
-
-See [Server Setup Guide](docs/server-setup.md) for detailed instructions on deploying to:
-- Google Cloud (GCE)
-- AWS EC2
-- Azure VMs
-
-Basic steps:
-1. Create VM (16 CPUs, 64GB RAM, 500GB disk)
-2. Install Docker + Python
-3. Run `python server.py` as systemd service
-4. Configure firewall (allow TCP 3000)
-
-## Troubleshooting
-
-### Docker containers fail to start
-```bash
-docker ps -a | grep minisweagent
-docker rm -f $(docker ps -a -q --filter "name=minisweagent")
-docker system prune -a -f  # Clean up disk space
-```
-
-### No evaluation results in UI
-- Check server logs for "EVAL_RESULT:" messages
-- Verify Elasticsearch is configured and reachable
-- Ensure server and test use same Elasticsearch instance
-
-### Disk space issues
-SWE-bench images are large (~500GB for full dataset). Either:
-- Use larger disk
-- Clean up after each run (server auto-cleanup can be enabled)
-- Test on subsets (2-10 instances)
 
 ## Performance
 
 - **2 instances:** ~10-30 minutes
 - **10 instances:** ~2-5 hours
 - **500 instances (full verified):** 24-48 hours on 16-core machine
-
-## Dependencies Note
-
-This repo requires `litellm>=1.75.5` which may conflict with eval-protocol's core dependency `litellm<1.75.0`. This is necessary for `mini-swe-agent>=1.14.0` compatibility. The installer will upgrade litellm automatically.
 
 ## License
 
@@ -173,8 +119,7 @@ MIT
 - [eval-protocol Documentation](https://evalprotocol.io)
 - [SWE-bench Official](https://github.com/princeton-nlp/SWE-bench)
 - [mini-swe-agent](https://github.com/benediktstroebl/mini-swe-agent)
-- [Arena Hard Auto Judge](https://github.com/lmarena/arena-hard-auto-judge) - Similar standalone example pattern
-
+- [Arena Hard Auto Judge](https://github.com/lmarena/arena-hard-auto-judge) 
 
 
 
