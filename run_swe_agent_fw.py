@@ -109,9 +109,9 @@ def __validate_environment():
 
 def __build_command(args, wrapper_module_path):
     """Build mini-swe-agent command with appropriate arguments."""
-    # Construct model class path
-    wrapper_module = wrapper_module_path.stem
-    model_class = f"{wrapper_module}.FireworksCompatibleModel"
+    # Use the local tracing_model module by default (it contains FireworksCompatibleModel).
+    # Allow caller override via --model-class.
+    model_class = args.model_class or "tracing_model.FireworksCompatibleModel"
 
     # Base command - assume model_id is fully qualified
     cmd = [
@@ -122,14 +122,12 @@ def __build_command(args, wrapper_module_path):
         "--model",
         args.model_id,
         "--model-class",
-        "tracing_model.FireworksCompatibleModel",
+        model_class,
         "--subset",
         args.subset,
         "--split",
         args.split,
     ]
-    if args.model_class:
-        cmd.extend(["--model-class", args.model_class])
     print(f"Output: {args.output}")
     print(args.single)
     # Mode-specific arguments
@@ -160,8 +158,6 @@ def __build_command(args, wrapper_module_path):
             "--output",
             row_dir,
         ]
-        if args.model_class:
-            cmd.extend(["--model-class", args.model_class])
         print(f"DEBUG: Using batch mode with slice {slice_spec}, output={row_dir}")
     else:
         if args.instances:
@@ -203,7 +199,7 @@ def main():
 
     # Handle test mode
     if args.test:
-        sys.exit(0 if _test_model(args.model_id) else 1)
+        sys.exit(0 if __test_model(args.model_id) else 1)
 
     # Validate API key
     __validate_environment()
@@ -230,7 +226,9 @@ def main():
     try:
         # Configure environment
         env = os.environ.copy()
-        env["PYTHONPATH"] = f"{temp_module_path.parent}:{env.get('PYTHONPATH', '')}"
+        # Ensure both this repo dir (for tracing_model.py) and the temp module dir are importable.
+        script_dir = Path(__file__).parent.resolve()
+        env["PYTHONPATH"] = f"{script_dir}:{temp_module_path.parent}:{env.get('PYTHONPATH', '')}"
         # Pass the fully qualified model path to the subprocess
         env["FIREWORKS_MODEL_ID"] = args.model_id
 
